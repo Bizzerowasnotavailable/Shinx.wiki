@@ -251,6 +251,31 @@ local owner = shinx.getowner("0:\\home\\user\\")
 shinx.print("owned by: " .. owner)
 ```
 
+## System Info (CPU & RAM)
+
+### `shinx.fetchcpu()`
+
+Returns a string describing the CPU.
+
+* If Cosmos cannot detect the CPU, returns `"idk"`.
+
+```lua
+local cpu = shinx.fetchcpu()
+shinx.print("CPU: " .. cpu)
+```
+
+### `shinx.fetchram()`
+
+Returns a string showing RAM usage in MB.
+
+* Format: `<used MB> MB used / <total MB> MB total`
+* If Cosmos cannot detect RAM, returns `"idk"`.
+
+```lua
+local ram = shinx.fetchram()
+shinx.print("RAM: " .. ram)
+```
+
 ---
 
 ## Notes
