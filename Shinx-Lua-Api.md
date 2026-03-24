@@ -11,7 +11,7 @@ Registers a Lua function as a shell command. The optional description is shown i
 
 ```lua
 shinx.register("hello", function()
-    shinx.print("Hello, World!")
+    shinx.writeline("Hello, World!")
 end, "prints hello world")
 ```
 
@@ -23,28 +23,59 @@ To handle missing or incorrect arguments, check `shinx.args()` at the start of y
 shinx.register("greet", function()
     local args = shinx.args()
     if #args < 1 then
-        shinx.print("usage: greet <name>")
+        shinx.writeline("usage: greet <name>")
         return
     end
-    shinx.print("hello, " .. args[1])
+    shinx.writeline("hello, " .. args[1])
 end, "greet a user by name")
+```
 
 ---
 
 ## Output
 
-### `shinx.print(text)`
-Prints a line to the console.
+### `shinx.writeline(text)`
+Prints a line to the console and automatically appends a newline, moving the cursor to the next row.
 
 ```lua
-shinx.print("hello")
+shinx.writeline("hello")
+```
+
+### `shinx.write(text)`
+Prints text to the console without appending a newline. The cursor remains at the end of the printed text.
+
+```lua
+shinx.write("Loading")
+shinx.write("...") -- Appears on the same line as "Loading"
 ```
 
 ### `shinx.clear()`
-Clears the console screen.
+Clears the console screen and resets the cursor to the top-left corner (0,0).
 
 ```lua
 shinx.clear()
+```
+
+### `shinx.setcursor(x, y)`
+Sets the cursor position in the console. `x` is the column (usually 0-79) and `y` is the row (usually 0-24).
+
+```lua
+shinx.setcursor(10, 5)
+shinx.write("*") -- Draws a star at column 10, row 5
+```
+
+### `shinx.hidecursor()`
+Hides the blinking console cursor. Good for games or text user interfaces to prevent flickering.
+
+```lua
+shinx.hidecursor()
+```
+
+### `shinx.showcursor()`
+Restores the blinking console cursor. Always call this before a script exits if you hid the cursor!
+
+```lua
+shinx.showcursor()
 ```
 
 ### `shinx.color(fg [, bg])`
@@ -69,35 +100,65 @@ shinx.resetcolor()
 ## Input
 
 ### `shinx.read()`
-Reads a line of input from the user with no prompt. Returns a string.
+Reads a line of input from the user with no prompt. Pauses execution until the user presses Enter. Returns a string.
 
 ```lua
 local input = shinx.read()
 ```
 
 ### `shinx.readline(prompt)`
-Prints a prompt and reads a line of input. Returns a string.
+Prints a prompt and reads a line of input. Pauses execution. Returns a string.
 
 ```lua
 local name = shinx.readline("enter your name: ")
+```
+
+### `shinx.haskey()`
+Checks if a key is currently pressed without pausing the script (non-blocking). Returns `true` or `false`.
+
+```lua
+if shinx.haskey() then
+    shinx.writeline("A key was pressed!")
+end
+```
+
+### `shinx.getkey()`
+Reads a single pressed key (non-blocking) and returns it as a string without echoing it to the screen. Returns `nil` if no key is pressed.
+
+```lua
+if shinx.haskey() then
+    local key = string.lower(shinx.getkey())
+    if key == "w" then
+        shinx.writeline("Moved Up!")
+    end
+end
 ```
 
 ---
 
 ## System Info
 
+### `shinx.sleep(ms)`
+Pauses the execution of the script for the specified number of milliseconds.
+
+```lua
+shinx.writeline("Wait for it...")
+shinx.sleep(2000) -- Wait 2 seconds
+shinx.writeline("Done!")
+```
+
 ### `shinx.time()`
 Returns the current time as a string in `HH:mm:ss` format.
 
 ```lua
-shinx.print(shinx.time())
+shinx.writeline(shinx.time())
 ```
 
 ### `shinx.currentuser()`
 Returns the name of the currently logged-in user.
 
 ```lua
-shinx.print(shinx.currentuser())
+shinx.writeline(shinx.currentuser())
 ```
 
 ### `shinx.isroot()`
@@ -105,8 +166,24 @@ Returns `true` if the current user is root, `false` otherwise.
 
 ```lua
 if shinx.isroot() then
-    shinx.print("running as root")
+    shinx.writeline("running as root")
 end
+```
+
+### `shinx.fetchcpu()`
+Returns a string describing the CPU. If Cosmos cannot detect the CPU, returns `"idk"`.
+
+```lua
+local cpu = shinx.fetchcpu()
+shinx.writeline("CPU: " .. cpu)
+```
+
+### `shinx.fetchram()`
+Returns a string showing RAM usage in MB. Format: `<used MB> MB used / <total MB> MB total`. If Cosmos cannot detect RAM, returns `"idk"`.
+
+```lua
+local ram = shinx.fetchram()
+shinx.writeline("RAM: " .. ram)
 ```
 
 ---
@@ -125,7 +202,9 @@ Returns a table of arguments passed to the current command.
 
 ```lua
 local args = shinx.args()
-shinx.print("first arg: " .. args[1])
+if args[1] then
+    shinx.writeline("first arg: " .. args[1])
+end
 ```
 
 ### `shinx.params()`
@@ -134,7 +213,7 @@ Returns a table of flag parameters (e.g. `-r` → `params["r"] == true`).
 ```lua
 local params = shinx.params()
 if params["r"] then
-    shinx.print("recursive flag set")
+    shinx.writeline("recursive flag set")
 end
 ```
 
@@ -142,7 +221,7 @@ end
 Returns the current working directory as a string, always ending with `\`.
 
 ```lua
-shinx.print(shinx.currentdir())  -- e.g. 0:\
+shinx.writeline(shinx.currentdir())  -- e.g. 0:\
 ```
 
 ### `shinx.setdir(path)`
@@ -151,7 +230,7 @@ Changes the current working directory. Returns `true` on success, or `false, err
 ```lua
 local ok, err = shinx.setdir("0:\\home\\")
 if not ok then
-    shinx.print("error: " .. err)
+    shinx.writeline("error: " .. err)
 end
 ```
 
@@ -166,7 +245,7 @@ Returns `true` if the file or directory exists.
 
 ```lua
 if shinx.exists("0:\\home\\user\\") then
-    shinx.print("exists")
+    shinx.writeline("exists")
 end
 ```
 
@@ -176,7 +255,7 @@ Reads a file and returns its contents as a string, or `nil, error` on failure.
 ```lua
 local content, err = shinx.readfile("0:\\etc\\config.txt")
 if err then
-    shinx.print("error: " .. err)
+    shinx.writeline("error: " .. err)
 end
 ```
 
@@ -186,7 +265,7 @@ Writes a string to a file. Returns an error string on failure, nothing on succes
 ```lua
 local err = shinx.writefile("0:\\home\\user\\note.txt", "hello")
 if err then
-    shinx.print("error: " .. err)
+    shinx.writeline("error: " .. err)
 end
 ```
 
@@ -211,7 +290,7 @@ Returns a table of entries in a directory, or `nil, error` on failure. Each entr
 local entries, err = shinx.listdir("0:\\home\\")
 if entries then
     for i = 1, #entries do
-        shinx.print(entries[i].type .. " -> " .. entries[i].name)
+        shinx.writeline(entries[i].type .. " -> " .. entries[i].name)
     end
 end
 ```
@@ -239,7 +318,7 @@ Returns `true` if the current user has access to the given path.
 
 ```lua
 if not shinx.canaccess("0:\\sys\\") then
-    shinx.print("access denied")
+    shinx.writeline("access denied")
 end
 ```
 
@@ -248,32 +327,7 @@ Returns the owner of the given path as a string.
 
 ```lua
 local owner = shinx.getowner("0:\\home\\user\\")
-shinx.print("owned by: " .. owner)
-```
-
-## System Info (CPU & RAM)
-
-### `shinx.fetchcpu()`
-
-Returns a string describing the CPU.
-
-* If Cosmos cannot detect the CPU, returns `"idk"`.
-
-```lua
-local cpu = shinx.fetchcpu()
-shinx.print("CPU: " .. cpu)
-```
-
-### `shinx.fetchram()`
-
-Returns a string showing RAM usage in MB.
-
-* Format: `<used MB> MB used / <total MB> MB total`
-* If Cosmos cannot detect RAM, returns `"idk"`.
-
-```lua
-local ram = shinx.fetchram()
-shinx.print("RAM: " .. ram)
+shinx.writeline("owned by: " .. owner)
 ```
 
 ---
