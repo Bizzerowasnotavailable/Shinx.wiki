@@ -191,7 +191,7 @@ shinx.writeline("RAM: " .. ram)
 ## Shell
 
 ### `shinx.exec(command)`
-Executes a shell command as if the user typed it. Blocked commands (`rm`, `userdel`, `groupdel`, `chown`, `chgrp`, `useradd`, `start_webserver`, `net`, `lua`, `passwd`, `su`) are not available to non-root scripts.
+Executes a shell command as if the user typed it. Blocked commands (`rm`, `userdel`, `groupdel`, `chown`, `chgrp`, `useradd`, `http`, `net`, `lua`, `passwd`, `su`) are not available to non-root scripts.
 
 ```lua
 shinx.exec("echo hello from lua")
