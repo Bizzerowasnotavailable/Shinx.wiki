@@ -61,7 +61,7 @@ Sets the cursor position in the console. `x` is the column (usually 0-79) and `y
 
 ```lua
 shinx.setcursor(10, 5)
-shinx.write("*") -- Draws a star at column 10, row 5
+shinx.write("*")
 ```
 
 ### `shinx.hidecursor()`
@@ -143,7 +143,7 @@ Pauses the execution of the script for the specified number of milliseconds.
 
 ```lua
 shinx.writeline("Wait for it...")
-shinx.sleep(2000) -- Wait 2 seconds
+shinx.sleep(2000)
 shinx.writeline("Done!")
 ```
 
@@ -191,7 +191,7 @@ shinx.writeline("RAM: " .. ram)
 ## Shell
 
 ### `shinx.exec(command)`
-Executes a shell command as if the user typed it. Blocked commands (`rm`, `userdel`, `groupdel`, `chown`, `chgrp`, `useradd`) are not available to non-root scripts.
+Executes a shell command as if the user typed it. Blocked commands (`rm`, `userdel`, `groupdel`, `chown`, `chgrp`, `useradd`, `start_webserver`, `net`, `lua`, `passwd`, `su`) are not available to non-root scripts.
 
 ```lua
 shinx.exec("echo hello from lua")
@@ -332,8 +332,63 @@ shinx.writeline("owned by: " .. owner)
 
 ---
 
+## Network
+
+Network functions require an active connection. Use the `net` shell command to configure networking before calling these from a script.
+
+### `shinx.netconnected()`
+Returns `true` if the system currently has a network configuration, `false` otherwise.
+
+```lua
+if not shinx.netconnected() then
+    shinx.writeline("no network")
+end
+```
+
+### `shinx.netstatus()`
+Returns a table with the current network configuration. Fields: `connected`, `ip`, `mask`, `gateway`, `dns`, `mode`.
+
+```lua
+local s = shinx.netstatus()
+shinx.writeline("ip: " .. s.ip)
+shinx.writeline("mode: " .. s.mode)
+```
+
+### `shinx.netresolve(hostname)`
+Resolves a hostname to an IP address string using the configured DNS server. Returns `ip` on success, or `nil, error` on failure.
+
+```lua
+local ip, err = shinx.netresolve("example.com")
+if ip then
+    shinx.writeline("resolved: " .. ip)
+end
+```
+
+### `shinx.netget(url)`
+Performs a blocking HTTP GET request and returns the response body as a string, or `nil, error` on failure. Only `http://` URLs are supported.
+
+```lua
+local body, err = shinx.netget("http://example.com/index.html")
+if body then
+    shinx.writeline(body)
+end
+```
+
+### `shinx.httpserve([root [, port]])`
+Starts an HTTP file server on the given root directory and port (default `0:\` and `8080`). Blocks until stopped with `q` or `Ctrl+C`. Requires root and an active network connection.
+
+```lua
+if shinx.isroot() and shinx.netconnected() then
+    shinx.httpserve("0:\\www\\", 8080)
+end
+```
+
+---
+
 ## Notes
 
 - Scripts in `0:\bin\` are scanned and executed at login. Any `shinx.register` calls at the top level will register commands for that session.
 - The `shinx` global is the only safe API surface. Standard Lua globals `io`, `os`, `debug`, `require`, `dofile`, `loadfile`, and `load` are stripped for security.
 - All paths must use `\\` in Lua string literals since `\` is an escape character, e.g. `"0:\\bin\\myscript.lua"`.
+- Network configuration (`net up`, `net down`, `net dns`) is managed via shell commands and requires root. Lua scripts can read network status, make HTTP requests, and host an HTTP server, but cannot change network settings.
+- `shinx.httpserve` requires root and will return `false, "permission denied"` if called by a non-root user.
