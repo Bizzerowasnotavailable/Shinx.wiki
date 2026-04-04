@@ -385,6 +385,117 @@ end
 
 ---
 
+## GUI
+
+GUI functions allow Lua scripts to create native desktop windows that integrate with the Shinx Desktop. Windows support drawing, mouse input, and keyboard events, and appear alongside built-in apps in the GUI.
+
+GUI draw functions (`gui_rect`, `gui_rectfill`, `gui_line`, `gui_text`) only work when called from inside a draw callback registered with `gui_register`. Calling them outside a draw context does nothing.
+
+Colors can be passed as named strings or as `"R,G,B"` comma-separated values (e.g. `"255,128,0"`).
+
+Supported named colors: `white`, `black`, `red`, `green`, `blue`, `yellow`, `cyan`, `magenta`, `gray`, `darkgray`, `lightgray`, `orange`, `darkblue`, `darkgreen`, `darkred`
+
+Coordinates passed to draw functions are relative to the top-left corner of the window's content area (below the title bar), not the screen.
+
+---
+
+### `shinx.gui_register(id, displayName, drawFn [, keyFn [, x, y, w, h]])`
+Registers a Lua GUI window. The window appears in the window manager and integrates with the desktop.
+
+- `id` — unique string identifier for the window
+- `displayName` — title shown in the title bar
+- `drawFn` — name of a global Lua function called every frame to draw the window contents
+- `keyFn` — name of a global Lua function called when a key is pressed (optional, pass `""` to omit)
+- `x, y` — initial screen position in pixels (default: 80, 60)
+- `w, h` — window size in pixels (default: 400, 300)
+
+Returns `true` on success.
+
+```lua
+function myDraw()
+    shinx.gui_rectfill(0, 0, shinx.gui_width(), shinx.gui_height(), "darkblue")
+    shinx.gui_text(10, 10, "Hello from Lua!", "white")
+end
+
+function myKey(k)
+    if k == "q" then
+        shinx.gui_close("myapp")
+    end
+end
+
+shinx.gui_register("myapp", "My App", "myDraw", "myKey", 100, 80, 300, 200)
+```
+
+### `shinx.gui_close(id)`
+Hides the window with the given id.
+
+```lua
+shinx.gui_close("myapp")
+```
+
+### `shinx.gui_width()`
+Returns the usable width of the window content area in pixels.
+
+```lua
+local w = shinx.gui_width()
+```
+
+### `shinx.gui_height()`
+Returns the usable height of the window content area in pixels.
+
+```lua
+local h = shinx.gui_height()
+```
+
+### `shinx.gui_rectfill(x, y, w, h [, color])`
+Draws a filled rectangle. Coordinates are relative to the window content area. Default color is `"white"`.
+
+```lua
+shinx.gui_rectfill(10, 10, 100, 50, "red")
+```
+
+### `shinx.gui_rect(x, y, w, h [, color])`
+Draws a hollow rectangle outline.
+
+```lua
+shinx.gui_rect(10, 10, 100, 50, "white")
+```
+
+### `shinx.gui_line(x1, y1, x2, y2 [, color])`
+Draws a line between two points.
+
+```lua
+shinx.gui_line(0, 0, 100, 100, "cyan")
+```
+
+### `shinx.gui_text(x, y, text [, color])`
+Draws text using the built-in 8x16 bitmap font.
+
+```lua
+shinx.gui_text(10, 10, "Hello!", "yellow")
+```
+
+### `shinx.gui_mouse()`
+Returns the current mouse position relative to the window content area as two values `x, y`. Only works inside a draw callback.
+
+```lua
+local mx, my = shinx.gui_mouse()
+shinx.gui_text(mx, my, "*", "white")
+```
+
+### `shinx.gui_click()`
+Returns `true` if the mouse button is currently pressed. Only works inside a draw callback.
+
+```lua
+local mx, my = shinx.gui_mouse()
+if shinx.gui_click() then
+    if mx > 10 and mx < 110 and my > 10 and my < 60 then
+        shinx.writeline("button clicked!")
+    end
+end
+```
+---
+
 ## Notes
 
 - Scripts in `0:\bin\` are scanned and executed at login. Any `shinx.register` calls at the top level will register commands for that session.
@@ -392,3 +503,4 @@ end
 - All paths must use `\\` in Lua string literals since `\` is an escape character, e.g. `"0:\\bin\\myscript.lua"`.
 - Network configuration (`net up`, `net down`, `net dns`) is managed via shell commands and requires root. Lua scripts can read network status, make HTTP requests, and host an HTTP server, but cannot change network settings.
 - `shinx.httpserve` requires root and will return `false, "permission denied"` if called by a non-root user.
+- GUI draw functions only work inside a registered draw callback. Calling them outside of a draw context won't work.
