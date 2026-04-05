@@ -468,13 +468,6 @@ Draws a line between two points.
 shinx.gui_line(0, 0, 100, 100, "cyan")
 ```
 
-### `shinx.gui_text(x, y, text [, color])`
-Draws text using the built-in 8x16 bitmap font.
-
-```lua
-shinx.gui_text(10, 10, "Hello!", "yellow")
-```
-
 ### `shinx.gui_mouse()`
 Returns the current mouse position relative to the window content area as two values `x, y`. Only works inside a draw callback.
 
@@ -494,8 +487,7 @@ if shinx.gui_click() then
     end
 end
 ```
-### **shinx.gui_button**
-`shinx.gui_button(x, y, w, h, text [, color])`  
+### `shinx.gui_button(x, y, w, h, text [, color])`  
 Renders a clickable button. It returns **true** only on the frame the button is clicked. The button features an automatic hover effect that brightens the background color when the mouse cursor is within its bounds. The default background color is `"gray"`.
 
 ```lua
@@ -504,16 +496,14 @@ if shinx.gui_button(10, 10, 100, 30, "Confirm", "blue") then
 end
 ```
 
-### **shinx.gui_label**
-`shinx.gui_label(x, y, text [, color])`  
+### `shinx.gui_label(x, y, text [, color])`  
 Displays a simple string of text at the specified coordinates. This is the lightest weight widget for displaying information without borders or backgrounds. It defaults to `"white"`.
 
 ```lua
 shinx.gui_label(10, 10, "System Status: Online", "green")
 ```
 
-### **shinx.gui_textbox**
-`shinx.gui_textbox(x, y, w, h, text [, textColor, bgColor])`  
+### `shinx.gui_textbox(x, y, w, h, text [, textColor, bgColor])`  
 Displays a multi-line, non-interactive text block. The widget automatically wraps text to fit the width `w`. If the content is too long to fit the height `h`, it automatically scrolls to display the most recent lines of text. 
 
 ```lua
@@ -521,32 +511,28 @@ local log = "Error 0x1\nWarning: Low Mem\nSystem Idle..."
 shinx.gui_textbox(5, 5, 150, 100, log, "white", "0,0,0")
 ```
 
-### **shinx.gui_input**
-`shinx.gui_input(id, x, y, w [, placeholder])`  
+### `shinx.gui_input(id, x, y, w [, placeholder])`  
 Creates a single-line interactive text field. It returns the current string value stored under the unique `id`. When a user clicks the field, it gains focus (indicated by a cyan border and cursor), allowing for keyboard input.
 
 ```lua
 local inputVal = shinx.gui_input("main_input", 10, 50, 200, "Type here...")
 ```
 
-### **shinx.gui_checkbox**
-`shinx.gui_checkbox(id, x, y, label)`  
+### `shinx.gui_checkbox(id, x, y, label)`  
 Draws a 16x16 toggle box and an associated text label. It tracks its boolean state using the provided `id`. Clicking either the box or the label will toggle the value, which is then returned by the function.
 
 ```lua
 local isEnabled = shinx.gui_checkbox("toggle_1", 10, 80, "Enable Turbo")
 ```
 
-### **shinx.gui_progressbar**
-`shinx.gui_progressbar(x, y, w, h, value, max [, color])`  
+### `shinx.gui_progressbar(x, y, w, h, value, max [, color])`  
 Visualizes a numerical ratio as a filled bar. It automatically calculates and displays the percentage text in the center of the widget. If the height `h` is less than 16px, the text label is hidden to prevent overlap.
 
 ```lua
 shinx.gui_progressbar(10, 110, 200, 20, 50, 100, "red")
 ```
 
-### **shinx.gui_clearstate**
-`shinx.gui_clearstate(id)`  
+### `shinx.gui_clearstate(id)`  
 Clears the internal memory associated with a specific widget `id`. This resets the text in an input field or the state of a checkbox and removes focus if the widget was active.
 
 ```lua
