@@ -1,13 +1,13 @@
 # Shinx Lua API
 
-Shinx exposes a `shinx` global table to all Lua scripts. Scripts placed in `0:\bin\` are automatically loaded at login and can register shell commands. Scripts in `0:\etc\init.lua` run automatically after bin scanning.
+Shinx exposes a `shinx` global table to all Lua scripts. Scripts placed in `/bin/` are automatically loaded at login and can register shell commands. Scripts in `/etc/init.lua` run automatically after bin scanning.
 
 ---
 
 ## Registering Commands
 
 ### `shinx.register(name, fn [, description])`
-Registers a Lua function as a shell command. The optional description is shown in `lico`.
+Registers a Lua function as a shell command. The optional description is shown in `help`.
 
 ```lua
 shinx.register("hello", function()
@@ -171,7 +171,7 @@ end
 ```
 
 ### `shinx.fetchcpu()`
-Returns a string describing the CPU. If Cosmos cannot detect the CPU, returns `"idk"`.
+Returns a string describing the CPU as reported by Cosmos.
 
 ```lua
 local cpu = shinx.fetchcpu()
@@ -179,7 +179,7 @@ shinx.writeline("CPU: " .. cpu)
 ```
 
 ### `shinx.fetchram()`
-Returns a string showing RAM usage in MB. Format: `<used MB> MB used / <total MB> MB total`. If Cosmos cannot detect RAM, returns `"idk"`.
+Returns a string showing RAM usage in MB. Format: `<used MB> MB used / <total MB> MB total`. If reading RAM fails, returns `"idk"`.
 
 ```lua
 local ram = shinx.fetchram()
@@ -218,17 +218,17 @@ end
 ```
 
 ### `shinx.currentdir()`
-Returns the current working directory as a string, always ending with `\`.
+Returns the current working directory as a string, always ending with `/`.
 
 ```lua
-shinx.writeline(shinx.currentdir())  -- e.g. 0:\
+shinx.writeline(shinx.currentdir())  -- e.g. /home/user/
 ```
 
 ### `shinx.setdir(path)`
 Changes the current working directory. Returns `true` on success, or `false, error` on failure.
 
 ```lua
-local ok, err = shinx.setdir("0:\\home\\")
+local ok, err = shinx.setdir("/home/")
 if not ok then
     shinx.writeline("error: " .. err)
 end
@@ -238,13 +238,13 @@ end
 
 ## Filesystem
 
-All paths use `\` as separator. Relative paths are resolved from the current directory. The root drive is `0:\`.
+All paths use `/` as separator. Relative paths are resolved from the current directory. The root is `/`.
 
 ### `shinx.exists(path)`
 Returns `true` if the file or directory exists.
 
 ```lua
-if shinx.exists("0:\\home\\user\\") then
+if shinx.exists("/home/user/") then
     shinx.writeline("exists")
 end
 ```
@@ -253,7 +253,7 @@ end
 Reads a file and returns its contents as a string, or `nil, error` on failure.
 
 ```lua
-local content, err = shinx.readfile("0:\\etc\\config.txt")
+local content, err = shinx.readfile("/etc/config.txt")
 if err then
     shinx.writeline("error: " .. err)
 end
@@ -263,7 +263,7 @@ end
 Writes a string to a file. Returns an error string on failure, nothing on success.
 
 ```lua
-local err = shinx.writefile("0:\\home\\user\\note.txt", "hello")
+local err = shinx.writefile("/home/user/note.txt", "hello")
 if err then
     shinx.writeline("error: " .. err)
 end
@@ -273,21 +273,21 @@ end
 Creates a directory. Returns `true` on success, or `false, error` on failure.
 
 ```lua
-local ok, err = shinx.mkdir("0:\\home\\user\\docs\\")
+local ok, err = shinx.mkdir("/home/user/docs/")
 ```
 
 ### `shinx.delete(path)`
 Deletes a file or directory. Returns `true` on success, or `false, error` on failure.
 
 ```lua
-local ok, err = shinx.delete("0:\\home\\user\\note.txt")
+local ok, err = shinx.delete("/home/user/note.txt")
 ```
 
 ### `shinx.listdir(path)`
 Returns a table of entries in a directory, or `nil, error` on failure. Each entry has `name` and `type` fields (`"file"` or `"dir"`).
 
 ```lua
-local entries, err = shinx.listdir("0:\\home\\")
+local entries, err = shinx.listdir("/home/")
 if entries then
     for i = 1, #entries do
         shinx.writeline(entries[i].type .. " -> " .. entries[i].name)
@@ -299,14 +299,14 @@ end
 Copies a file from `src` to `dst`. Returns `true` on success, or `false, error` on failure.
 
 ```lua
-local ok, err = shinx.copyfile("0:\\home\\a.txt", "0:\\home\\b.txt")
+local ok, err = shinx.copyfile("/home/a.txt", "/home/b.txt")
 ```
 
 ### `shinx.movefile(src, dst)`
 Moves a file from `src` to `dst`. Returns `true` on success, or `false, error` on failure.
 
 ```lua
-local ok, err = shinx.movefile("0:\\home\\a.txt", "0:\\home\\b.txt")
+local ok, err = shinx.movefile("/home/a.txt", "/home/b.txt")
 ```
 
 ---
@@ -317,7 +317,7 @@ local ok, err = shinx.movefile("0:\\home\\a.txt", "0:\\home\\b.txt")
 Returns `true` if the current user has access to the given path.
 
 ```lua
-if not shinx.canaccess("0:\\sys\\") then
+if not shinx.canaccess("/sys/") then
     shinx.writeline("access denied")
 end
 ```
@@ -326,7 +326,7 @@ end
 Returns the owner of the given path as a string.
 
 ```lua
-local owner = shinx.getowner("0:\\home\\user\\")
+local owner = shinx.getowner("/home/user/")
 shinx.writeline("owned by: " .. owner)
 ```
 
@@ -365,7 +365,7 @@ end
 ```
 
 ### `shinx.netget(url)`
-Performs a blocking HTTP GET request and returns the response body as a string, or `nil, error` on failure. Only `http://` URLs are supported.
+Performs a blocking HTTP GET request and returns the response body as a string, or `nil, error` on failure. Both `http://` and `https://` URLs are supported.
 
 ```lua
 local body, err = shinx.netget("http://example.com/index.html")
@@ -375,11 +375,11 @@ end
 ```
 
 ### `shinx.httpserve([root [, port]])`
-Starts an HTTP file server on the given root directory and port (default `0:\` and `8080`). Blocks until stopped with `q` or `Ctrl+C`. Requires root and an active network connection.
+Starts an HTTP file server on the given root directory and port (default current directory and `8080`). Blocks until `http://<ip>:<port>/stop` is opened. Requires root and an active network connection.
 
 ```lua
 if shinx.isroot() and shinx.netconnected() then
-    shinx.httpserve("0:\\www\\", 8080)
+    shinx.httpserve("/www/", 8080)
 end
 ```
 
@@ -400,7 +400,7 @@ Coordinates passed to draw functions are relative to the top-left corner of the 
 ---
 
 ### `shinx.gui_register(id, displayName, drawFn [, keyFn [, x, y, w, h]])`
-Registers a Lua GUI window. The window appears in the window manager and integrates with the desktop.
+Registers a Lua GUI window. It is added to the desktop menu (hidden by default) and integrates with the desktop.
 
 - `id` — unique string identifier for the window
 - `displayName` — title shown in the title bar
@@ -480,7 +480,7 @@ shinx.gui_label(mx, my, "*", "white")
 ```
 
 ### `shinx.gui_click()`
-Returns `true` if the mouse button is currently pressed. Only works inside a draw callback.
+Returns `true` on the frame the mouse button is pressed. Only works inside a draw callback.
 
 ```lua
 local mx, my = shinx.gui_mouse()
@@ -523,7 +523,7 @@ local val = shinx.gui_input("main_input", 10, 50, 200, "Type here...", "black", 
 ```
 
 ### `shinx.gui_checkbox(id, x, y, label)`
-Draws a 16x16 toggle box and an associated text label. Tracks its boolean state using the provided `id`. Clicking either the box or the label toggles the value, which is then returned.
+Draws a 16x16 toggle box and an associated text label. Tracks its boolean state using the provided `id`. Clicking the box toggles the value, which is then returned.
 
 ```lua
 local isEnabled = shinx.gui_checkbox("toggle_1", 10, 80, "Enable Turbo")
@@ -549,9 +549,9 @@ end
 
 ## Notes
 
-- Scripts in `0:\bin\` are scanned and executed at login. Any `shinx.register` calls at the top level will register commands for that session.
+- Scripts in `/bin/` are scanned and executed at login. Any `shinx.register` calls at the top level will register commands for that session.
 - The `shinx` global is the only safe API surface. Standard Lua globals `io`, `os`, `debug`, `require`, `dofile`, `loadfile`, and `load` are stripped for security.
-- All paths must use `\\` in Lua string literals since `\` is an escape character, e.g. `"0:\\bin\\myscript.lua"`.
-- Network configuration (`net up`, `net down`, `net dns`) is managed via shell commands and requires root. Lua scripts can read network status, make HTTP requests, and host an HTTP server, but cannot change network settings.
+- All paths use `/` as separator, e.g. `"/bin/myscript.lua"`.
+- Network configuration (`net dhcp`, `net static`, `net dns`, `net disconnect`) is managed via shell commands. The `net` command is blocked for non-root scripts.
 - `shinx.httpserve` requires root and will return `false, "permission denied"` if called by a non-root user.
 - GUI draw functions only work inside a registered draw callback. Calling them outside of a draw context won't work.
