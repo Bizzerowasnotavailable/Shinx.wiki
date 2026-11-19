@@ -502,6 +502,40 @@ shinx.audio_stop()
 
 ---
 
+## Keyboard
+
+### `shinx.keyboard_layout([name])`
+
+Gets or sets the current keyboard layout. With no arguments it returns the current layout name, for example `us`. With a layout name it applies that layout and returns the new name. On failure it returns `false, error`.
+
+Supported layout names: `us`, `gb`, `es`, `it`, `fr`, `de`, `tr`, `dvorak`.
+
+```lua
+local current = shinx.keyboard_layout()
+shinx.writeline("layout: " .. current)
+
+local ok, err = shinx.keyboard_layout("es")
+if not ok then
+    shinx.writeline("keyboard error: " .. err)
+end
+```
+
+### `shinx.keyboard_layouts()`
+
+Returns a table of supported keyboard layouts. Each entry has `name`, `label`, and `current` fields.
+
+```lua
+local layouts = shinx.keyboard_layouts()
+for i = 1, #layouts do
+    local marker = layouts[i].current and " *" or ""
+    shinx.writeline(layouts[i].name .. "  " .. layouts[i].label .. marker)
+end
+```
+
+The selected layout is saved to `/etc/keyboard.layout` and restored at boot.
+
+---
+
 ## GUI
 
 GUI functions allow Lua scripts to create native desktop windows that integrate with the Shinx Desktop. Windows support drawing, mouse input, and keyboard events, and appear alongside built-in apps in the GUI.
@@ -688,4 +722,5 @@ end
 - All paths use `/` as separator, e.g. `"/bin/myscript.lua"`.
 - Network configuration (`net dhcp`, `net static`, `net dns`, `net disconnect`) is managed via shell commands. The `net` command is blocked for non-root scripts.
 - `shinx.httpserve` requires root and will return `false, "permission denied"` if called by a non-root user.
+- The selected keyboard layout is saved to `/etc/keyboard.layout` and restored at boot. The same layouts are available through the `keyboard` shell command.
 - GUI draw functions only work inside a registered draw callback. Calling them outside of a draw context won't work.
